@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { useRouter } from "next/navigation"; // <-- ADDED ROUTER
+import { useRouter } from "next/navigation";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -12,20 +12,16 @@ const supabase = createClient(
 export default function TeacherDashboard() {
   const [scripts, setScripts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const router = useRouter(); // <-- INITIALIZE ROUTER
+  const router = useRouter();
 
-  // --- THE ROUTE GUARD ---
+  // Route Guard
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      
-      // If not logged in, kick to login page
       if (!session) {
         router.push("/");
         return;
       }
-      
-      // If logged in but not a teacher, kick to student portal
       if (!session.user.email?.includes("teacher")) {
         router.push("/student");
       }
@@ -33,20 +29,33 @@ export default function TeacherDashboard() {
     checkAuth();
   }, [router]);
 
-  // --- FETCH DATA ---
+  // Fetch Data with Error Alerts
   const fetchScripts = async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("http://127.0.0.1:8000/all-scripts", {
-      headers: { "Authorization": `Bearer ${session?.access_token}` }
-    });
     
-    if (res.ok) {
-      setScripts(await res.json());
-    } else {
-      const errorData = await res.json();
-      console.error("API Error:", errorData.detail);
+    if (!session) {
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/all-scripts", {
+        headers: { "Authorization": `Bearer ${session.access_token}` }
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        setScripts(data);
+      } else {
+        const errorData = await res.json();
+        // THIS WILL SHOW THE ERROR ON SCREEN
+        alert("API ERROR: " + errorData.detail); 
+      }
+    } catch (error) {
+      alert("NETWORK ERROR: Is your FastAPI server running?");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -55,9 +64,11 @@ export default function TeacherDashboard() {
 
   const handlePublish = async (scriptId: number) => {
     const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+
     await fetch(`http://127.0.0.1:8000/publish/${scriptId}`, {
       method: "PUT",
-      headers: { "Authorization": `Bearer ${session?.access_token}` }
+      headers: { "Authorization": `Bearer ${session.access_token}` }
     });
     fetchScripts(); 
   };

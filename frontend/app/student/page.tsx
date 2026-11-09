@@ -9,17 +9,17 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 export default function StudentPortal() {
   const [user, setUser] = useState<any>(null);
   const [result, setResult] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Route Guard
   useEffect(() => {
     const checkAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         router.push("/");
       } else if (session.user.email?.includes("teacher")) {
-        router.push("/dashboard"); // Teachers shouldn't be here
+        router.push("/dashboard"); 
       }
     };
     checkAuth();
@@ -32,11 +32,18 @@ export default function StudentPortal() {
       if (!user) return setLoading(false);
 
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`http://127.0.0.1:8000/results/1`, {
+      
+      // CHANGED: Now fetching /my-results
+      const res = await fetch(`http://127.0.0.1:8000/my-results`, {
         headers: { "Authorization": `Bearer ${session?.access_token}` }
       });
 
-      if (res.ok) setResult(await res.json());
+      if (res.ok) {
+        setResult(await res.json());
+      } else {
+        const errData = await res.json();
+        setError(errData.detail || "Could not fetch result");
+      }
       setLoading(false);
     };
     fetchResult();
@@ -58,7 +65,12 @@ export default function StudentPortal() {
       <div className="bg-gray-800 rounded-lg p-6 max-w-md mx-auto shadow-lg">
         <h2 className="text-xl font-bold mb-4">Your Results</h2>
         <p className="text-gray-400 mb-4">Logged in as: {user?.email}</p>
-        {result ? (
+        
+        {error ? (
+          <div className="bg-red-900 p-4 rounded border border-red-500">
+            <p>{error}</p>
+          </div>
+        ) : result ? (
           <div className="bg-gray-700 p-4 rounded">
             <p><strong>Script ID:</strong> {result.script_id}</p>
             <p><strong>Status:</strong> {result.status}</p>
