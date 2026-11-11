@@ -29,7 +29,15 @@ def get_user_email(authorization: str):
     try:
         token = authorization.split(" ")[1]
         signing_key = jwks_client.get_signing_key_from_jwt(token)
-        payload = jwt.decode(token, signing_key.key, algorithms=["ES256", "RS256"], options={"verify_aud": False})
+        
+        # THE FIX: Verifying audience as requested by the Tech Lead
+        payload = jwt.decode(
+            token, 
+            signing_key.key, 
+            algorithms=["ES256", "RS256"], 
+            audience="authenticated", 
+            options={"verify_aud": True} 
+        )
         user_email = payload.get("email")
         if not user_email:
             raise Exception("No email in token")
@@ -107,9 +115,7 @@ def get_student_result(student_id: int, authorization: str = Header(None)):
     db = SessionLocal()
     
     current_student = db.query(Student).filter(Student.email == user_email).first()
-    
-    # Security check: Students can only see their own ID.
-    if current_student and current_student.id != student_id:
+    if not current_student or current_student.id != student_id:
         db.close()
         raise HTTPException(status_code=403, detail="You are not allowed to view this result")
         

@@ -3,7 +3,6 @@ from decimal import Decimal
 from marking_engine import calculate_total
 from hypothesis import given, strategies as st
 
-# --- 30 PARAMETRIZED TEST CASES ---
 @pytest.mark.parametrize("paper_max, questions, grace, expected", [
     (100, [{"question_id": 1, "marks_obtained": 10, "max_marks": 10, "choice_group": None}], 0, Decimal("10.0")),
     (100, [{"question_id": 1, "marks_obtained": 0, "max_marks": 10, "choice_group": None}], 0, Decimal("0.0")),
@@ -40,7 +39,6 @@ def test_calculate_total(paper_max, questions, grace, expected):
     result = calculate_total(paper_max, questions, grace)
     assert result == expected
 
-# --- 2 ERROR TEST CASES ---
 def test_negative_mark_raises_error():
     with pytest.raises(ValueError, match="cannot be negative"):
         calculate_total(100, [{"question_id": 1, "marks_obtained": -1, "max_marks": 10, "choice_group": None}])
@@ -49,7 +47,6 @@ def test_mark_exceeds_max_raises_error():
     with pytest.raises(ValueError, match="exceeds the maximum"):
         calculate_total(100, [{"question_id": 1, "marks_obtained": 11, "max_marks": 10, "choice_group": None}])
 
-# --- 1 PROPERTY TEST (HYPOTHESIS) ---
 @given(
     paper_max=st.integers(min_value=10, max_value=1000),
     marks_obtained=st.floats(min_value=0, max_value=1000),
@@ -63,3 +60,7 @@ def test_property_total_is_between_0_and_max(paper_max, marks_obtained, max_mark
     result = calculate_total(paper_max, questions, grace)
     assert result >= Decimal("0.0")
     assert result <= Decimal(str(paper_max))
+    
+    # THE FIX: Idempotency check (running it twice gives the same answer)
+    result2 = calculate_total(paper_max, questions, grace)
+    assert result == result2

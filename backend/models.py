@@ -7,7 +7,7 @@ class Student(Base):
     __tablename__ = "students"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(255), nullable=False)
-    email = Column(String(255), unique=True, nullable=True)
+    email = Column(String(255), unique=True, nullable=True) 
     roll_number = Column(Integer, nullable=False)
     class_name = Column("class", String(50), nullable=False)
     section = Column(String(10), nullable=False)
@@ -56,7 +56,12 @@ class QuestionMark(Base):
     script = relationship("AnswerScript", back_populates="marks")
     question = relationship("Question", back_populates="marks")
 
-# --- NEW AUDIT LOG TABLE ---
+class Teacher(Base):
+    __tablename__ = "teachers"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False)
+    email = Column(String(255), unique=True, nullable=False)
+
 class MarkChange(Base):
     __tablename__ = "mark_changes"
     id = Column(Integer, primary_key=True, index=True)
@@ -64,10 +69,6 @@ class MarkChange(Base):
     old_marks = Column(Numeric(5, 2), nullable=False)
     new_marks = Column(Numeric(5, 2), nullable=False)
     changed_by = Column(String(255), nullable=False)
+    # THE FIX: Added the reason column
+    reason = Column(String(255), nullable=True) 
     changed_at = Column(DateTime, server_default=func.now())
-
-class Teacher(Base):
-    __tablename__ = "teachers"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(255), nullable=False)
-    email = Column(String(255), unique=True, nullable=False)
